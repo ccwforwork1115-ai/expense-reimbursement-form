@@ -868,7 +868,7 @@ function validate(c){
   const v = num(state.claim);
   if (v == null || Number.isNaN(v) || v <= 0) errs.push(['「僅報支」要填大於 0 的金額', 'claim', 'claim', '填僅報支的金額']);
   else if (c.used.length && v >= c.total) errs.push([`「僅報支」${fmt(v)} 元要小於品項合計 ${fmt(c.total)} 元；全額報支就取消打勾`, 'claim', 'claim', '改僅報支的金額']);
-  else if (c.claim != null) infos.push([`憑證金額 ${fmt(c.total)} 元，僅報支 ${fmt(c.claim)} 元：請在憑證上加註「僅請領 ${fmt(c.claim)} 元」（或「超出部分由承辦人自行處理」）並簽章`, 'claim']);
+  else if (c.claim != null) infos.push([`憑證金額 ${fmt(c.total)} 元，僅報支 ${fmt(c.claim)} 元：用紙單會寫實支金額，並加註「${claimNote(c)}」`, 'claim']);
  }
  if (SCHOOL.tenderLimit && c.total >= SCHOOL.tenderLimit) warns.push([`採購金額達 ${fmt(SCHOOL.tenderLimit)} 元以上，應移總務處辦理招標`, 'items']);
  // 02 憑證與日期
@@ -1029,7 +1029,7 @@ function update(save = true){
  $('totalNum').textContent = fmt(c.pay);
  $('totalLabel').textContent = c.claim != null ? `報支金額（品項合計 ${fmt(c.total)} 元，僅報支這個數字）` : '合計（會印在用紙單的金額欄）';
  $('claimWrap').hidden = !$('claimOn').checked;
- $('claimNote').textContent = c.claim != null ? `用紙單金額會寫「實支 ${c.claim}」，用途說明和請示單合計列會加註「${claimNote(c)}」。記得在憑證上也加註「僅請領 ${fmt(c.claim)} 元」並簽章。` : '';
+ $('claimNote').textContent = c.claim != null ? `用紙單金額會寫「實支 ${c.claim}」，用途說明和請示單合計列會加註「${claimNote(c)}」。` : '';
  $('totalUpper').textContent = `新臺幣${upper(c.pay)}元整`;
  if (state.purposeAuto){ const t = autoPurpose(c); if ($('purpose').value !== t) $('purpose').value = t; }
  $('autoState').classList.toggle('off', !state.purposeAuto);
@@ -1053,7 +1053,6 @@ function update(save = true){
  // 印好之後要做的事：依這張的情況列出（內容依本校「憑證送核常見錯誤」整理）
  const after = ['沿著用紙單上的「憑證黏貼線」貼上發票或收據。'];
  if (state.payMode === 'advance') after.push(`付錢的人${state.advancer.trim() ? `（${esc(state.advancer.trim())}）` : ''}在用紙單最下方用<strong>原子筆</strong>親筆簽名或蓋私章，不要用鉛筆。`);
- if (c.claim != null) after.push(`在發票或收據上寫「僅請領 ${fmt(c.claim)} 元」並簽章。`);
  if (state.split === true) after.push('另做「支出科目分攤表」，幾個經費分攤就做幾份。');
  after.push(`驗收欄請別人簽章${SCHOOL.notInspector ? `：<strong>不能是${esc(SCHOOL.notInspector)}</strong>` : ''}。`);
  after.push(`送<strong>總務處</strong>核章，後續文件會自己跑：${esc(SCHOOL.routing || '總務處→會計室→校長')}。`);
