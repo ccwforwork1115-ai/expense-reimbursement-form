@@ -99,6 +99,10 @@ h1{font-size:30px;font-weight:700;letter-spacing:.02em;line-height:1.4;margin:0}
 .sheet-tab[aria-selected=true] small{color:#dbeafe}
 .sheet-tab.bad:not([aria-selected=true]){border-color:#e6a5ad}
 .sheet-actions{display:flex;gap:2px;margin-left:auto;flex:none}
+.sheet-find{display:flex;align-items:center;gap:6px;flex:none}
+#sheetFind{width:190px;min-height:36px;padding:5px 10px;font-size:13px}
+.sheet-find-info{font-size:12px;color:var(--muted);white-space:nowrap}
+.sheet-find-info.none{color:var(--danger)}
 progress{width:100px;height:5px;accent-color:var(--accent)}
 .step-badge{font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-bg);border:1px solid #f0d58a;border-radius:99px;padding:0 7px;line-height:1.6}
 /* 下一步：永遠只顯示一件事 */
@@ -538,6 +542,10 @@ dl.keys dd{margin:0}
  <div class="sheetbar">
   <div id="sheetTabs" class="sheet-tabs" role="tablist" aria-label="報帳單（一張發票填一張）"></div>
   <button id="sheetAdd" class="icon-btn" type="button" title="新增一張空白的用紙單" aria-label="新增工作表"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <div class="sheet-find" id="sheetFindWrap" hidden>
+   <input id="sheetFind" type="search" placeholder="找工作表：品名、金額…" autocomplete="off" aria-label="用關鍵字找工作表" title="可找名稱、品名、金額、代墊人、專案、用途說明、日期；空格隔開多個關鍵字。Enter 跳到下一張符合的，Esc 清除">
+   <span id="sheetFindInfo" class="sheet-find-info" role="status" aria-live="polite"></span>
+  </div>
   <div class="sheet-actions">
    <button id="sheetRename" class="btn quiet small" type="button">重新命名</button>
    <button id="sheetCopy" class="btn quiet small" type="button">複製本張</button>
@@ -1921,13 +1929,30 @@ $('fileLoad').addEventListener('change', async e => {
 });
 
 /* ---------- 工作表（類似 Excel 活頁簿） ---------- */
+// 找工作表：把這張看得到的文字串起來比對（名稱、品名、規格、用途、金額、代墊人、專案、預算科目、用途說明、日期）
+const findNorm = s => toHalf(String(s ?? '')).toLowerCase().replace(/\s+/g, ' ');
+const findWords = () => findNorm($('sheetFind').value).split(' ').filter(Boolean);
+function sheetText(i, c){
+ const s = book.sheets[i].data, nums = v => v == null ? [] : [String(v), fmt(v)];
+ return findNorm([sheetLabel(i), s.subject, s.project, s.projectItems, s.advancer, s.purpose, s.receiptDate, s.date, s.voucher,
+  ...s.items.flatMap(it => [it.name, it.spec, it.unit, it.usage, it.code]),
+  ...nums(c.pay), ...nums(c.total), ...c.used.flatMap(r => nums(r.amount))].join(' | '));
+}
 function renderTabs(){
- const n = book.sheets.length;
+ const n = book.sheets.length, words = n > 1 ? findWords() : [];
+ let found = 0;
  $('sheetTabs').innerHTML = book.sheets.map((sh, i) => {
   const c = withState(sh.data, calc), on = i === book.active;
   const bad = !on && withState(sh.data, () => hasContent() && validate(c).errs.length > 0);
-  return `<button type="button" role="tab" class="sheet-tab${bad ? ' bad' : ''}" id="tab${i}" data-i="${i}" aria-selected="${on}" tabindex="${on ? 0 : -1}" title="點兩下可重新命名${bad ? '；這張還有必改項目' : ''}">${esc(sheetLabel(i))}<small>${c.used.length ? `${c.used.length} 項 · ${fmt(c.pay)} 元` : '空白'}</small></button>`;
+  const hit = !words.length || (t => words.every(w => t.includes(w)))(sheetText(i, c)); if (hit) found++;
+  return `<button type="button" role="tab" class="sheet-tab${bad ? ' bad' : ''}" id="tab${i}" data-i="${i}" aria-selected="${on}" tabindex="${on ? 0 : -1}" title="點兩下可重新命名${bad ? '；這張還有必改項目' : ''}"${hit ? '' : ' hidden'}>${esc(sheetLabel(i))}<small>${c.used.length ? `${c.used.length} 項 · ${fmt(c.pay)} 元` : '空白'}</small></button>`;
  }).join('');
+ // 兩張以上才出現搜尋框
+ $('sheetFindWrap').hidden = n < 2;
+ if (n < 2 && $('sheetFind').value) $('sheetFind').value = '';
+ const info = $('sheetFindInfo');
+ info.textContent = !words.length ? '' : found ? `找到 ${found} 張／共 ${n} 張` : '沒有符合的工作表';
+ info.classList.toggle('none', !!words.length && !found);
  $('sheetDel').disabled = n < 2;
  $('sheetAdd').disabled = $('sheetCopy').disabled = $('againNew').disabled = $('againCopy').disabled = n >= MAX_SHEETS;
  $('btnPrintAll').hidden = n < 2;
@@ -1958,11 +1983,25 @@ function renameSheet(){
 $('sheetTabs').addEventListener('click', e => { const t = e.target.closest('.sheet-tab'); if (t && +t.dataset.i !== book.active) switchSheet(+t.dataset.i); });
 $('sheetRename').addEventListener('click', renameSheet);
 $('sheetTabs').addEventListener('dblclick', e => { if (e.target.closest('.sheet-tab')) renameSheet(); });
+// 方向鍵只在看得到的分頁之間移動（搜尋時會藏起不符合的）
+const shownTabs = () => [...$('sheetTabs').querySelectorAll('.sheet-tab:not([hidden])')].map(t => +t.dataset.i);
 $('sheetTabs').addEventListener('keydown', e => {
- const n = book.sheets.length, i = book.active;
- const to = {ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: n - 1}[e.key];
- if (to != null){ e.preventDefault(); switchSheet((to + n) % n, true); }
+ const list = shownTabs(), n = list.length; if (!n) return;
+ const p = Math.max(0, list.indexOf(book.active));
+ const to = {ArrowLeft: p - 1, ArrowRight: p + 1, Home: 0, End: n - 1}[e.key];
+ if (to != null){ e.preventDefault(); switchSheet(list[(to + n) % n], true); }
  else if (e.key === 'F2'){ e.preventDefault(); renameSheet(); }
+});
+$('sheetFind').addEventListener('input', renderTabs);
+$('sheetFind').addEventListener('keydown', e => {
+ if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); $('sheetFind').value = ''; renderTabs(); return; }
+ if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+ e.preventDefault();
+ const list = shownTabs(); if (!$('sheetFind').value.trim() || !list.length) return;
+ // Enter 跳到下一張符合的（Shift+Enter 上一張），到底就從頭
+ const next = e.shiftKey ? ([...list].reverse().find(i => i < book.active) ?? list[list.length - 1]) : (list.find(i => i > book.active) ?? list[0]);
+ switchSheet(next);
+ status(`已切到「${sheetLabel(next)}」（第 ${list.indexOf(next) + 1}／${list.length} 張符合的）。`);
 });
 $('sheetAdd').addEventListener('click', () => {
  if (book.sheets.length >= MAX_SHEETS) return;
