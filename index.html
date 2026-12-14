@@ -233,6 +233,13 @@ table.memo input[data-k=unit]{width:70px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:30px;padding:2px 10px;font-size:13px;color:var(--ink)}
 .chip:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
 .memo-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+/* 每月範本 */
+#tplName{max-width:260px}
+#tplStep{width:auto;min-height:44px}
+table.memo td.tpl-next{color:var(--ink);min-width:200px}
+table.memo td.tpl-next small{display:block;color:var(--muted);font-size:12px}
+.tpl-shift{display:inline-flex;gap:2px;white-space:nowrap}
+.tpl-shift .btn,.tpl-open{min-height:32px;padding:3px 10px;font-size:12px}
 .cand-sum{font-size:13px;margin:10px 0 0;padding:7px 10px;border-radius:6px;background:var(--bg)}
 .cand-sum.ok{background:var(--success-bg);color:var(--success)}
 .cand-sum.bad{background:var(--warn-bg);color:var(--warn)}
@@ -516,6 +523,7 @@ dl.keys dd{margin:0}
     <button id="btnSave" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>下載草稿</button>
     <button id="btnExample" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H5v18h14V7l-4-4H8M14 3v5h5M8 12h8m-8 4h6"/></svg>試填示例</button>
     <button id="btnMemo" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>常用品項</button>
+    <button id="btnTpl" class="btn quiet" type="button" title="電費、水費、電話費這種每個月都有的單據"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16v15H4V6Zm0 5h16M8 3v5m8-5v5"/></svg>每月範本</button>
    </div>
   </details>
   <input id="fileLoad" type="file" accept="application/json,.json" hidden>
@@ -751,6 +759,24 @@ dl.keys dd{margin:0}
    <button id="memoClear" class="btn quiet small" type="button">全部清除</button>
    <button id="memoDone" class="btn small" type="button">完成</button>
   </div>
+ </div>
+</div>
+<div id="tplBox" class="memo-overlay screen-only" role="dialog" aria-modal="true" aria-labelledby="tplTitle" hidden>
+ <div class="memo-panel">
+  <div class="memo-head">
+   <div>
+    <h2 id="tplTitle">每月範本</h2>
+    <p class="hint">電費、水費、電話費這種每個月都有的：存一次範本，之後每個月按「開新的一張」。品項、誰付的錢、經費、預算科目照抄，品名和用途說明裡的月份自動往後，<strong>金額和日期會清空</strong>，請照這期的帳單填。只存在這台電腦。</p>
+   </div>
+   <button id="tplClose" class="icon-btn" type="button" aria-label="關閉每月範本"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="memo-tools">
+   <input id="tplName" placeholder="範本名稱，例：電費（學校）" autocomplete="off" aria-label="範本名稱">
+   <select id="tplStep" aria-label="多久一期"><option value="1">每個月一期</option><option value="2">每兩個月一期</option></select>
+   <button id="tplSave" class="btn small" type="button">把目前這張存成範本</button>
+  </div>
+  <div class="memo-scroll" id="tplList"></div>
+  <div class="memo-foot"><span></span><button id="tplDone" class="btn small" type="button">完成</button></div>
  </div>
 </div>
 <div id="toast" class="toast screen-only" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastUndo" class="btn small" type="button" hidden>復原</button><button id="toastClose" class="icon-btn" type="button" aria-label="關閉提示"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -1470,6 +1496,115 @@ $('memoBox').addEventListener('keydown', e => {
  if (e.key === 'Enter' && e.target.dataset.k){ e.preventDefault(); e.target.blur(); e.target.focus(); return; }
  if (e.key !== 'Tab') return;
  const f = [...$('memoBox').querySelectorAll('button,input')].filter(x => x.offsetParent !== null);
+ if (!f.length) return;
+ if (e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+ else if (!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+});
+/* ---------- 每月範本：電費、水費、電話費這種每期都有的單據（只有行政在用，入口放在「草稿與其他」） ----------
+   範本存「最近一期」的內容；開新的一張＝月份往後 step 個月、金額和日期清空，範本也跟著前進一期。 */
+const KEY_TPL = 'nianCunDan.templates.v1';
+function getTpls(){ try { return JSON.parse(localStorage.getItem(KEY_TPL)) || []; } catch (e) { return []; } }
+function saveTpls(list){ try { localStorage.setItem(KEY_TPL, JSON.stringify(list)); } catch (e) { toast('無法儲存範本（瀏覽器空間不足或被封鎖）。'); } }
+// 文字裡的月份往後 n 個月：「115年11月」「11月份」「115年11-12月」「11～12月」都認得；有年份的會跨年
+const MONTH_RE = /(?<!\d)(?:(\d{2,3})年)?(\d{1,2})(?:\s*([-~～至到])\s*(?:(\d{2,3})年)?(\d{1,2}))?月/g;
+function shiftYM(y, m, n){ let t = (y != null ? +y : 0) * 12 + (+m - 1) + n; if (y == null) t = ((t % 12) + 12) % 12; return {y: y != null ? Math.floor(t / 12) : null, m: (t % 12) + 1}; }
+function shiftMonths(text, n){
+ if (!n || !text) return text;
+ return String(text).replace(MONTH_RE, (all, y1, m1, sep, y2, m2) => {
+  if (+m1 < 1 || +m1 > 12 || (m2 && (+m2 < 1 || +m2 > 12))) return all;
+  const a = shiftYM(y1, m1, n), b = m2 ? shiftYM(y2 ?? (y1 != null ? (+y1 + (+m2 < +m1 ? 1 : 0)) : null), m2, n) : null;
+  const left = (a.y != null ? a.y + '年' : '') + a.m;
+  if (!b) return left + '月';
+  const showY2 = y2 != null || (b.y != null && a.y != null && b.y !== a.y);
+  return left + sep + (showY2 ? b.y + '年' : '') + b.m + '月';
+ });
+}
+// 範本名稱預設：拿第一個品名，去掉月份（「115年11月份電費」→「電費」）
+const stripMonths = s => String(s || '').replace(MONTH_RE, '').replace(/[（(]\s*份?\s*[)）]/g, '').replace(/^[\s份\-－]+|[\s\-－]+$/g, '').trim();
+function tplShiftData(d, n){
+ const s = JSON.parse(JSON.stringify(d));
+ for (const it of s.items) for (const k of ['name', 'spec', 'usage']) it[k] = shiftMonths(it[k], n);
+ if (!s.purposeAuto) s.purpose = shiftMonths(s.purpose, n);
+ return s;
+}
+// 開新的一張：月份往後、金額和日期清空（自動 5% 營業稅保留，會照新金額重算）
+function tplNewData(t){
+ const s = tplShiftData(t.data, t.step);
+ for (const it of s.items){ it.price = ''; it.amount = ''; }
+ Object.assign(s, {date: '', receiptDate: '', receiptAmount: '', voucher: '', claim: ''});
+ return s;
+}
+function tplPreview(d){
+ const all = d.items.map(it => it.name.trim()).filter(Boolean), names = [...new Set(all)];
+ return names.length ? names.slice(0, 2).join('、') + (names.length > 2 ? '等' : '') + (all.length > 1 ? `（共 ${all.length} 項）` : '') : '（沒有品名）';
+}
+function renderTpls(){
+ const list = getTpls();
+ $('tplList').innerHTML = !list.length ? '<p class="memo-empty">還沒有範本。先把一期的電費（或水費、電話費）照帳單填好，在上面取個名字，按「把目前這張存成範本」。</p>'
+  : '<table class="memo"><thead><tr><th>範本</th><th>下次開出來</th><th>月份不對？</th><th><span class="sr-only">開新的一張</span></th><th><span class="sr-only">刪除</span></th></tr></thead><tbody>' +
+   list.map((t, i) => `<tr data-i="${i}"><td class="memo-name">${esc(t.name)}<small style="display:block;font-weight:400;color:var(--muted)">${t.step === 2 ? '每兩個月一期' : '每個月一期'}</small></td>` +
+    `<td class="tpl-next">${esc(tplPreview(tplShiftData(t.data, t.step)))}<small>上一期：${esc(tplPreview(t.data))}</small></td>` +
+    `<td><span class="tpl-shift"><button type="button" class="btn secondary" data-tpl-shift="-1" aria-label="${esc(t.name)} 月份往前一個月">－1 月</button><button type="button" class="btn secondary" data-tpl-shift="1" aria-label="${esc(t.name)} 月份往後一個月">＋1 月</button></span></td>` +
+    `<td><button type="button" class="btn tpl-open" data-tpl-open aria-label="用 ${esc(t.name)} 開新的一張">開新的一張</button></td>` +
+    `<td><button type="button" class="icon-btn del" data-tpl-del aria-label="刪除範本 ${esc(t.name)}" title="刪除"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></td></tr>`).join('') + '</tbody></table>';
+}
+function openTpl(){
+ const first = state.items.map(it => it.name.trim()).find(Boolean);
+ $('tplName').value = curSheet().name || stripMonths(first) || '';
+ renderTpls(); $('tplBox').hidden = false; $('tplName').focus(); $('tplName').select();
+}
+function closeTpl(){ $('tplBox').hidden = true; $('fileMenu').querySelector('summary').focus(); }
+function tplSaveCurrent(){
+ const name = $('tplName').value.trim();
+ if (!name){ toast('請先幫範本取個名字，例：電費（學校）。'); $('tplName').focus(); return; }
+ if (!state.items.some(it => itemCalc(it).filled)){ toast('這張還沒有品項，先照帳單填好一期再存成範本。'); return; }
+ const list = getTpls(), before = JSON.stringify(list), step = +$('tplStep').value === 2 ? 2 : 1;
+ const t = {name, step, savedAt: new Date().toISOString(), data: JSON.parse(JSON.stringify(state))};
+ const at = list.findIndex(x => x.name === name);
+ if (at >= 0) list[at] = t; else list.push(t);
+ saveTpls(list); renderTpls();
+ toast(at >= 0 ? `已更新範本「${name}」。` : `已存成範本「${name}」。下個月在這裡按「開新的一張」。`, () => { saveTpls(JSON.parse(before)); if (!$('tplBox').hidden) renderTpls(); });
+}
+function tplOpenNew(i){
+ const list = getTpls(), t = list[i]; if (!t) return;
+ const reuse = !hasContent();
+ if (!reuse && book.sheets.length >= MAX_SHEETS){ toast(`最多 ${MAX_SHEETS} 張，請先刪掉不用的工作表。`); return; }
+ const before = JSON.stringify(list), snap = snapshot();
+ const data = normalize(tplNewData(t));
+ // 範本前進一期：下次再開就是再下一期
+ t.data = tplShiftData(t.data, t.step); saveTpls(list);
+ if (reuse){ setState(data); curSheet().name = cleanSheetName(t.name); touched.clear(); showAll = false; fillFields(); update(); }
+ else { book.sheets.push({name: cleanSheetName(t.name), data}); switchSheet(book.sheets.length - 1); }
+ $('tplBox').hidden = true;
+ const p = $('price0'); if (p){ p.focus(); p.scrollIntoView({block: 'center'}); }
+ toast(`已用「${t.name}」開好${reuse ? '這張' : '新的一張'}：${tplPreview(data)}。金額和日期請照這期的帳單填。`, () => { saveTpls(JSON.parse(before)); setBook(toBook(JSON.parse(snap))); fillFields(); update(); });
+}
+$('btnTpl').addEventListener('click', openTpl);
+$('tplClose').addEventListener('click', closeTpl);
+$('tplDone').addEventListener('click', closeTpl);
+$('tplSave').addEventListener('click', tplSaveCurrent);
+$('tplName').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); tplSaveCurrent(); } });
+$('tplBox').addEventListener('click', e => {
+ if (e.target === $('tplBox')) return closeTpl();
+ const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+ const i = +tr.dataset.i, list = getTpls(), t = list[i]; if (!t) return;
+ const shift = e.target.closest('[data-tpl-shift]');
+ if (shift){
+  t.data = tplShiftData(t.data, +shift.dataset.tplShift); saveTpls(list); renderTpls();
+  const b = $('tplList').querySelector(`tr[data-i="${i}"] [data-tpl-shift="${shift.dataset.tplShift}"]`); if (b) b.focus();
+  return;
+ }
+ if (e.target.closest('[data-tpl-open]')) return tplOpenNew(i);
+ if (e.target.closest('[data-tpl-del]')){
+  const before = JSON.stringify(list); list.splice(i, 1); saveTpls(list); renderTpls();
+  toast(`已刪除範本「${t.name}」。`, () => { saveTpls(JSON.parse(before)); if (!$('tplBox').hidden) renderTpls(); });
+  $('tplName').focus();
+ }
+});
+$('tplBox').addEventListener('keydown', e => {
+ if (e.key === 'Escape'){ e.stopPropagation(); closeTpl(); return; }
+ if (e.key !== 'Tab') return;
+ const f = [...$('tplBox').querySelectorAll('button,input,select')].filter(x => x.offsetParent !== null);
  if (!f.length) return;
  if (e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
  else if (!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
