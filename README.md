@@ -4,7 +4,7 @@
 
 ## 怎麼開
 
-- **線上**：打開 <https://ccwforwork1115-ai.github.io/voucher-tool/> 即可使用，不用安裝任何程式。
+- **線上**：打開 <https://ccwforwork1115-ai.github.io/expense-reimbursement-form/>（舊網址 `.../voucher-tool/` 會自動轉到這裡） 即可使用，不用安裝任何程式。
 - **離線**：按 **Code → Download ZIP**，解壓縮後雙擊 `index.html`。
 
 填寫的資料只存在你這台電腦的瀏覽器裡，**不會上傳**到任何伺服器。
