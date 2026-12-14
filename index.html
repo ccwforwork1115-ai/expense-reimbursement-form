@@ -703,7 +703,7 @@ dl.keys dd{margin:0}
     <button id="btnPrintAll" class="btn secondary" type="button" hidden>列印全部</button>
     <button id="btnPrint" class="btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7V14Zm10-3h1"/></svg>列印／另存 PDF</button>
    </div>
-   <p class="print-hint" id="printHint">列印時請選 A4 直式、縮放 100%（預設）。Excel 為原用紙單格式，可再修改後列印。</p>
+   <p class="print-hint" id="printHint">列印時請選 A4 直式、縮放 100%（預設）、<strong>單面列印</strong>：印表機預設雙面的話，請在列印視窗（或「更多設定」裡）把「雙面列印」取消。Excel 為原用紙單格式，可再修改後列印。</p>
    <div class="after" aria-labelledby="afterTitle">
     <p class="after-title" id="afterTitle">印好之後要做的事</p>
     <ol id="afterList" class="after-list"></ol>
@@ -1705,10 +1705,23 @@ function addSpecialRow(kind){
 // Enter 跳下一格、Shift+Enter 回上一格（跳過規格；填了單價跳過金額）；最後一項最後一格按 Enter 新增品項
 document.querySelector('.editor').addEventListener('keydown', e => {
  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey) return;
- const el = e.target; if (!el.matches('input:not([type=checkbox]):not([type=radio]):not([type=file])') || el.closest('#importBox')) return;
+ const el = e.target; if (!el.matches('input:not([type=checkbox]):not([type=file])') || el.closest('#importBox')) return;
  e.preventDefault();
- const fields = [...document.querySelectorAll('.editor input:not([type=checkbox]):not([type=radio]):not([type=file]):not(.native-date):not(:disabled), .editor textarea:not([readonly])')]
-  .filter(x => x.offsetParent !== null && !x.closest('#importBox') && !(skipSpec && x.dataset.f === 'spec' && x !== el));
+ // 選項卡（單選）：按 Enter 選這個，再跳到下一題；選了會多出欄位的（例：代墊人），由選項本身帶過去
+ if (el.type === 'radio' && !e.shiftKey && !el.checked){
+  el.checked = true; el.dispatchEvent(new Event('change', {bubbles: true}));
+  if (document.activeElement !== el) return;
+ }
+ const raw = [...document.querySelectorAll('.editor input:not([type=checkbox]):not([type=file]):not(.native-date):not(:disabled), .editor textarea:not([readonly])')]
+  .filter(x => x.offsetParent !== null && !x.closest('details:not([open])') && !x.closest('#importBox') && !(skipSpec && x.dataset.f === 'spec' && x !== el));
+ // 同一組單選只算一格：停在選好的那個（沒選過就停在第一個）
+ const fields = [], groups = new Set();
+ for (const x of raw){
+  if (x.type !== 'radio'){ fields.push(x); continue; }
+  if (groups.has(x.name)) continue; groups.add(x.name);
+  const g = raw.filter(r => r.type === 'radio' && r.name === x.name);
+  fields.push(g.includes(el) ? el : (g.find(r => r.checked) || g[0]));
+ }
  const idx = fields.indexOf(el); if (idx < 0) return;
  if (!e.shiftKey && el.dataset.f === 'usage'){
   const i = +el.closest('.item').dataset.i;
@@ -1717,7 +1730,7 @@ document.querySelector('.editor').addEventListener('keydown', e => {
  let j = idx + (e.shiftKey ? -1 : 1);
  if (!e.shiftKey && el.dataset.f === 'price' && el.value.trim() && fields[j] && fields[j].dataset.f === 'amount') j++;
  const next = fields[j];
- if (next) setTimeout(() => { next.focus(); if (next.select && next.tagName === 'INPUT') next.select(); }, 0);
+ if (next) setTimeout(() => { next.focus(); if (next.select && next.tagName === 'INPUT' && next.type !== 'radio') next.select(); next.scrollIntoView({block: 'nearest'}); }, 0);
 });
 // 方向鍵換格用：品項裡看得到的文字欄（不含下拉式的核定項目）
 let typedIn = false; // 進到這格後有沒有打過字
@@ -1919,6 +1932,10 @@ function renderTabs(){
  $('sheetAdd').disabled = $('sheetCopy').disabled = $('againNew').disabled = $('againCopy').disabled = n >= MAX_SHEETS;
  $('btnPrintAll').hidden = n < 2;
  $('btnPrintAll').textContent = `列印全部（${n} 張）`;
+ // 有好幾張時講清楚：藍色按鈕只印目前這張，「列印全部」一次印每一張
+ $('btnPrint').lastChild.textContent = n > 1 ? '列印這張／另存 PDF' : '列印／另存 PDF';
+ $('btnPrint').title = n > 1 ? `只印目前這張（${sheetLabel(book.active)}）；要一次印 ${n} 張請按「列印全部」` : '';
+ $('btnPrintAll').title = n > 1 ? `一次印出全部 ${n} 張，每張一頁` : '';
  $('btnExcel').lastChild.textContent = n > 1 ? `下載 Excel（${n} 張工作表）` : '下載 Excel';
  $('nextExcel').lastChild.textContent = n > 1 ? `下載 Excel（${n} 張）` : '下載 Excel';
 }
