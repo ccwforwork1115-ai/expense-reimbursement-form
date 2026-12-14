@@ -63,6 +63,7 @@ svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:
 h1{font-size:30px;font-weight:700;letter-spacing:.02em;line-height:1.4;margin:0}
 .intro-text{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.btn.secondary.btn-clear:hover:not(:disabled){background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
 .action-status{font-size:13px;color:var(--success);margin:6px 0 0;text-align:right;min-height:1.4em}
 
 /* 按鈕 */
@@ -475,6 +476,7 @@ dl.keys dd{margin:0}
   <p class="school-line">學校：<strong id="schoolName"></strong><span title="換學校時，用記事本打開本檔，改最上方的 SCHOOL 設定">（換學校請改檔案最上方的「學校設定」）</span></p>
  </div>
  <div class="toolbar">
+  <button id="btnClear" class="btn secondary btn-clear" type="button" title="清空這一張；清錯了可以按「復原」"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>清除本張</button>
   <details class="menu" id="keyMenu">
    <summary class="btn secondary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v12H3V6Zm4 4h1m3 0h1m3 0h1m3 0h0M7 14h10"/></svg>快捷鍵<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
    <div class="menu-list key-list" role="region" aria-label="快捷鍵清單">
@@ -509,7 +511,6 @@ dl.keys dd{margin:0}
     <button id="btnSave" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>下載草稿</button>
     <button id="btnExample" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H5v18h14V7l-4-4H8M14 3v5h5M8 12h8m-8 4h6"/></svg>試填示例</button>
     <button id="btnMemo" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>常用品項</button>
-    <button id="btnClear" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>清除本張</button>
    </div>
   </details>
   <input id="fileLoad" type="file" accept="application/json,.json" hidden>
