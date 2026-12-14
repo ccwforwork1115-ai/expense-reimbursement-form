@@ -63,6 +63,7 @@ svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:
 h1{font-size:30px;font-weight:700;letter-spacing:.02em;line-height:1.4;margin:0}
 .intro-text{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.page-intro>div:first-child{flex:1 1 480px;min-width:0}
 .btn.secondary.btn-clear:hover:not(:disabled){background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
 .action-status{font-size:13px;color:var(--success);margin:6px 0 0;text-align:right;min-height:1.4em}
 
@@ -472,7 +473,7 @@ dl.keys dd{margin:0}
  <div>
   <p class="eyebrow">買東西報帳用</p>
   <h1>黏貼憑證用紙單</h1>
-  <p class="intro-text">手邊準備好發票或收據，照 4 個步驟填，最後印出來、貼上發票就好。不會填的地方照上方「下一步」走，內容會自動儲存。</p>
+  <p class="intro-text">手邊準備好發票或收據，照 4 個步驟填，最後印出來、貼上發票，<strong>送總務處</strong>才算完成。不會填的地方照上方「下一步」走。<br>這個網頁<strong>不會把資料傳給任何人</strong>，內容只存在你這台電腦。</p>
   <p class="school-line">學校：<strong id="schoolName"></strong><span title="換學校時，用記事本打開本檔，改最上方的 SCHOOL 設定">（換學校請改檔案最上方的「學校設定」）</span></p>
  </div>
  <div class="toolbar">
@@ -1181,7 +1182,7 @@ function renderNext(v){
  } else {
   box.classList.add('done');
   $('nextLabel').textContent = '完成';
-  $('nextText').textContent = '都填好了';
+  $('nextText').textContent = '都填好了，請列印後送總務處';
   $('nextMore').textContent = v.warns.length ? `有 ${v.warns.length} 個提醒可看看` : '';
   $('btnNext').hidden = true; $('nextExcel').hidden = $('nextPrint').hidden = false;
  }
@@ -1236,7 +1237,7 @@ function fillFields(){
 function saveDraft(){
  try {
   localStorage.setItem(KEY_DRAFT, JSON.stringify({version: 3, active: book.active, sheets: book.sheets}));
-  $('saveState').textContent = '✓ 已自動儲存 ' + new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
+  $('saveState').textContent = '✓ 已存在這台電腦 ' + new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
  } catch (e) { $('saveState').textContent = '無法自動儲存，請下載草稿'; }
 }
 function toBook(d){
