@@ -14,13 +14,30 @@ const SCHOOL = {
  taxId: '66429481',                  // 學校統一編號：檢核時提醒「買受人統編」，不知道可填 ''
  allocUrl: 'https://ccwforwork1115-ai.github.io/allocation-sheet-html-tool/', // 支出科目分攤表工具網址
  projectGuideUrl: 'https://app.notion.com/p/scesacc/215366eec4de8090beb9f8e873530152', // 專案經費核銷流程說明網址；沒有可填 ''
- notInspector: '事務組長',            // 驗收欄不能由誰簽章（印好之後要做的事會提醒）
+ notInspector: '事務組長',            // 驗收欄通常不能由誰簽章（印好之後要做的事會提醒）
  routing: '總務處→會計室→校長→承辦人（看放誰的卷宗夾）', // 送核章後文件的流向
  tenderLimit: 150001,                // 採購金額達這個數字，提醒移總務處辦理招標
  dateMode: 'prev',                   // 請示日期預設：'prev' 憑證日前一個上班日、'same' 同一天、'custom' 自己指定
  skipSpec: true,                     // 打品項時預設跳過「規格」欄（使用者可在畫面上切換）
  advancerInPurpose: false,           // 同仁代墊時，用途說明要不要再寫「○○○代墊」；本校用紙單下方已印代墊人，所以不用
  usages: ['辦公用', '教學用', '活動用', '環境維護用'],  // 用途說明的常用選項
+ // 依品名推斷單位：第一次打的品名、單位空著時，品名含這些字就先填這個單位（用過的品名以上次的單位優先）
+ // 由上往下比對，先對到的算數，所以「筆記本」「筆電」要排在「筆」前面；關鍵字用「、」隔開，可自行增減
+ unitRules: [
+  ['運費、工資、維修、修繕、安裝、施工、印刷、服務、設計、租金、手續費、清潔費', '式'],
+  ['筆記本、手冊、簿、書、冊', '本'],
+  ['筆電、電腦、印表機、投影機、電視、冰箱、冷氣、飲水機、除濕機、洗衣機、電風扇、風扇', '台'],
+  ['墨水匣、碳粉匣、滑鼠、鍵盤、隨身碟、硬碟、延長線、插座、紙箱、資料夾、收納箱、垃圾桶、水桶、杯、便當、餐盒', '個'],
+  ['膠帶、保鮮膜、鋁箔紙', '捲'],
+  ['電池', '顆'],
+  ['手套、襪', '雙'],
+  ['剪刀、美工刀、掃把、拖把、雨傘', '把'],
+  ['水管、電線、毛巾、布', '條'],
+  ['筆、尺', '支'],
+  ['桌、椅', '張'],
+  ['紙、垃圾袋、夾鏈袋', '包'],
+  ['水、飲料、果汁、牛奶、膠水', '瓶']
+ ],
  holidays: []                        // 週末以外的放假日（西元），排請示日期時會避開，例：['2027-01-01', '2027-02-16']
 };
 </script>
@@ -89,6 +106,7 @@ progress{width:100px;height:5px;accent-color:var(--accent)}
 .next strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .next-more{font-size:12px;color:var(--muted);white-space:nowrap}
 .next .btn{flex:none}
+.next-key{font-size:12px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
 .save-state{font-size:12px;color:var(--muted);white-space:nowrap}
 /* 檔案選單 */
 .menu{position:relative}
@@ -187,6 +205,28 @@ table.cand input:not([type=checkbox]){min-height:32px;padding:4px 6px;font-size:
 table.cand input.num{text-align:right}
 table.cand td:first-child,table.cand th:first-child{text-align:center;width:40px}
 table.cand input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+/* 常用品項管理 */
+.memo-overlay{position:fixed;inset:0;z-index:25;background:#0f172a66;display:grid;place-items:center;padding:16px}
+.memo-panel{background:var(--surface);border-radius:var(--radius);box-shadow:0 12px 48px #0f172a40;width:min(940px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;gap:12px;padding:20px}
+.memo-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.memo-head h2{margin:0;font-size:18px}
+.memo-head .hint{margin-top:4px}
+.memo-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.memo-tools input{max-width:280px}
+.memo-tools span{font-size:13px;color:var(--muted)}
+.memo-scroll{overflow:auto;border:1px solid var(--line);border-radius:8px;min-height:120px}
+table.memo{border-collapse:collapse;width:100%;font-size:13px}
+table.memo th{position:sticky;top:0;z-index:1;background:var(--bg);font-size:12px;color:var(--muted);text-align:left;padding:6px;font-weight:600}
+table.memo td{padding:3px 4px;border-top:1px solid var(--line)}
+table.memo td.memo-name{padding:3px 8px;font-weight:600;min-width:140px}
+table.memo input{min-height:32px;padding:4px 6px;font-size:13px}
+table.memo input.num{text-align:right;width:90px}
+table.memo input[data-k=unit]{width:70px}
+.memo-empty{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+.memo-units{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:30px;padding:2px 10px;font-size:13px;color:var(--ink)}
+.chip:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
+.memo-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .cand-sum{font-size:13px;margin:10px 0 0;padding:7px 10px;border-radius:6px;background:var(--bg)}
 .cand-sum.ok{background:var(--success-bg);color:var(--success)}
 .cand-sum.bad{background:var(--warn-bg);color:var(--warn)}
@@ -356,7 +396,7 @@ kbd{font-family:inherit;font-size:11px;border:1px solid #b9c3cf;border-bottom-wi
 .keybar{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px;font-size:12px;color:var(--muted)}
 .keybar span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .tip-keys{display:inline-flex;align-items:center;gap:3px;margin-right:10px;color:var(--muted);white-space:nowrap}
-@media (hover:none){.keybar,.tip-keys{display:none}}
+@media (hover:none){.keybar,.tip-keys,.next-key{display:none}}
 .item-grid .skip-tag{font-weight:400;color:var(--muted);margin-left:4px}
 .item-grid input.skipped{background:#f8fafc;color:var(--muted)}
 /* 下拉選單（自己畫，不靠瀏覽器的 datalist） */
@@ -468,6 +508,7 @@ dl.keys dd{margin:0}
     <button id="btnLoad" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3V7Zm0 0V4h7l2 3M12 17v-5m-2 2 2-2 2 2"/></svg>載入草稿</button>
     <button id="btnSave" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>下載草稿</button>
     <button id="btnExample" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H5v18h14V7l-4-4H8M14 3v5h5M8 12h8m-8 4h6"/></svg>試填示例</button>
+    <button id="btnMemo" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>常用品項</button>
     <button id="btnClear" class="btn quiet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>清除本張</button>
    </div>
   </details>
@@ -485,7 +526,8 @@ dl.keys dd{margin:0}
   </ol>
   <div id="next" class="next" role="status" aria-live="polite">
    <span id="nextLabel" class="next-label">下一步</span><strong id="nextText"></strong><span id="nextMore" class="next-more"></span>
-   <button id="btnNext" class="btn small" type="button" title="快速鍵 Ctrl+Enter">前往</button>
+   <button id="btnNext" class="btn small" type="button" title="快速鍵 Ctrl+Enter" aria-keyshortcuts="Control+Enter">前往</button>
+   <span id="nextKey" class="next-key" aria-hidden="true" hidden>或按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
    <button id="nextExcel" class="btn small secondary" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>下載 Excel</button>
    <button id="nextPrint" class="btn small" type="button" title="快速鍵 Ctrl+P" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7V14Zm10-3h1"/></svg>列印</button>
   </div>
@@ -681,6 +723,26 @@ dl.keys dd{margin:0}
  </aside>
 </main>
 <div id="paperAll" aria-hidden="true"></div>
+<div id="memoBox" class="memo-overlay screen-only" role="dialog" aria-modal="true" aria-labelledby="memoTitle" hidden>
+ <div class="memo-panel">
+  <div class="memo-head">
+   <div>
+    <h2 id="memoTitle">常用品項</h2>
+    <p class="hint">按「列印」或「下載 Excel」時，用過的品名會記在這裡；再打同一個品名會帶入這裡的規格、單位、單價、用途。用過的單位、用途、預算科目列在最下面。直接改就會存，打錯的可以刪掉。只存在這台電腦的這個瀏覽器。</p>
+   </div>
+   <button id="memoClose" class="icon-btn" type="button" aria-label="關閉常用品項"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="memo-tools"><input id="memoSearch" type="search" placeholder="搜尋品名、單位、用途" autocomplete="off" aria-label="搜尋常用品項"><span id="memoCount"></span></div>
+  <div class="memo-scroll" id="memoList"></div>
+  <div class="memo-units" id="memoUnits"></div>
+  <div class="memo-units" id="memoUsages"></div>
+  <div class="memo-units" id="memoSubjects"></div>
+  <div class="memo-foot">
+   <button id="memoClear" class="btn quiet small" type="button">全部清除</button>
+   <button id="memoDone" class="btn small" type="button">完成</button>
+  </div>
+ </div>
+</div>
 <div id="toast" class="toast screen-only" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastUndo" class="btn small" type="button" hidden>復原</button><button id="toastClose" class="icon-btn" type="button" aria-label="關閉提示"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <footer class="page-footer screen-only">黏貼憑證用紙單工具　｜　填寫內容自動保存在這台電腦的瀏覽器；換電腦請先「下載草稿」　｜　by ccw</footer>
 
@@ -688,7 +750,11 @@ dl.keys dd{margin:0}
 'use strict';
 const $ = id => document.getElementById(id);
 const NORMAL_ROWS = 7, MAX_ITEMS = 40;
-const KEY_DRAFT = 'nianCunDan.draft.v1', KEY_OPTS = 'nianCunDan.options.v1', KEY_SKIP = 'nianCunDan.skipSpec';
+const KEY_DRAFT = 'nianCunDan.draft.v1', KEY_OPTS = 'nianCunDan.options.v1', KEY_SKIP = 'nianCunDan.skipSpec', KEY_NEXTKEY = 'nianCunDan.usedNextKey';
+// Ctrl+Enter 的提示只在需要時出現：有鍵盤、還有下一步、還沒停在那一格、而且還沒用過 Ctrl+Enter（用過就不再提示）
+const HAS_KEYS = window.matchMedia('(hover:hover)').matches;
+let usedNextKey = (() => { try { return localStorage.getItem(KEY_NEXTKEY) === '1'; } catch (e) { return false; } })();
+const needNextKeyTip = () => HAS_KEYS && !usedNextKey;
 const ORG = String(SCHOOL.name || '').trim();
 const DEFAULT_UNITS = ['個','式','批','組','台','張','本','盒','包','支','瓶','箱','份','套','件','卷','條','罐','把','打','公斤'];
 
@@ -756,7 +822,8 @@ function reqDate(){
 }
 
 /* ---------- 狀態 ---------- */
-const blankItem = () => ({name:'', spec:'', unit:'', qty:'', price:'', amount:'', usage:'', code:''});
+// autoTax：'1' 表示這列營業稅是自動算的 5%，改品項會跟著重算；自己改了單價、金額、數量就不再自動
+const blankItem = () => ({name:'', spec:'', unit:'', qty:'', price:'', amount:'', usage:'', code:'', autoTax:''});
 function blankState(){
  return {date: '', dateMode: ['prev','same','custom'].includes(SCHOOL.dateMode) ? SCHOOL.dateMode : 'prev', voucher:'', subject:'', split: null,
   fundType:'school', project:'', projectItems:'', items:[blankItem()],
@@ -777,7 +844,9 @@ function itemCode(it, codes){ const c = (it.code || '').trim(); if (c) return c;
 // 折扣列：照發票先打品項，再列一項「折扣」，金額用負數；品名符合這些字時，打正數也會自動變負數
 const DISC_RE = /折扣|折讓|折價|優惠|折抵|扣抵|紅利/;
 function itemCalc(it){
- const p = num(it.price), a = num(it.amount), q0 = num(it.qty);
+ let p = num(it.price), a = num(it.amount); const q0 = num(it.qty);
+ // 折扣列：打的數字一律當負額扣除（打 100 就是 -100）
+ if (DISC_RE.test(it.name || '')){ if (p > 0) p = -p; if (a > 0) a = -a; }
  const q = q0 == null && (p != null || a != null) ? 1 : q0;
  // 單價、金額可以是負數（折扣列）；數量不行
  const bad = [q, p, a].some(v => Number.isNaN(v)) || (q != null && q < 0);
@@ -1024,6 +1093,7 @@ const ICON = {
 /* ---------- 畫面同步 ---------- */
 let lastCheck = null;
 function update(save = true){
+ syncAutoTax();
  const c = calc();
  refreshItemHints(c);
  $('totalNum').textContent = fmt(c.pay);
@@ -1044,7 +1114,7 @@ function update(save = true){
  const v = validate(c); lastCheck = v;
  const li = (k, [msg, target], icon) => `<li class="${k}">${icon}<span>${esc(msg)}${target ? `　<a href="#${target}" data-focus="${target}">前往</a>` : ''}</span></li>`;
  // 還在填的時候不列一長串紅字（上方「下一步」會帶路）；按過列印／下載後才列出全部
- const errList = showAll ? v.errs.map(e => li('err', e, ICON.err)) : v.errs.length ? [li('todo', [`還差 ${v.errs.length} 件沒填，照上方「下一步」一件一件填就好`, ''], ICON.info)] : [];
+ const errList = showAll ? v.errs.map(e => li('err', e, ICON.err)) : v.errs.length ? [li('todo', [`還差 ${v.errs.length} 件沒填，照上方「下一步」一件一件填就好${needNextKeyTip() ? '（按 Ctrl+Enter 直接跳過去）' : ''}`, ''], ICON.info)] : [];
  $('checks').innerHTML = [
   ...errList, ...v.warns.map(e => li('warn', e, ICON.err)),
   ...(v.errs.length || v.warns.length ? [] : [li('ok', ['檢核通過，可以列印或下載 Excel。', ''], ICON.ok)]),
@@ -1054,7 +1124,7 @@ function update(save = true){
  const after = ['沿著用紙單上的「憑證黏貼線」貼上發票或收據。'];
  if (state.payMode === 'advance') after.push(`付錢的人${state.advancer.trim() ? `（${esc(state.advancer.trim())}）` : ''}在用紙單最下方用<strong>原子筆</strong>親筆簽名或蓋私章，不要用鉛筆。`);
  if (state.split === true) after.push('另做「支出科目分攤表」，幾個經費分攤就做幾份。');
- after.push(`驗收欄請別人簽章${SCHOOL.notInspector ? `：<strong>不能是${esc(SCHOOL.notInspector)}</strong>` : ''}。`);
+ after.push(`驗收欄請別人簽章${SCHOOL.notInspector ? `：通常<strong>不能是${esc(SCHOOL.notInspector)}</strong>` : ''}。`);
  after.push(`送<strong>總務處</strong>核章，後續文件會自己跑：${esc(SCHOOL.routing || '總務處→會計室→校長')}。`);
  after.push('核完章的東西給<strong>會計室</strong>付款。');
  if (state.fundType === 'project') after.push(`行政在做專案經費核銷，請備齊${SCHOOL.projectGuideUrl ? `<a href="${esc(SCHOOL.projectGuideUrl)}" target="_blank" rel="noopener">核銷流程</a>` : '核銷流程'}裡的東西再送出。`);
@@ -1114,7 +1184,15 @@ function renderNext(v){
   $('nextMore').textContent = v.warns.length ? `有 ${v.warns.length} 個提醒可看看` : '';
   $('btnNext').hidden = true; $('nextExcel').hidden = $('nextPrint').hidden = false;
  }
+ refreshNextKey(v);
 }
+// 「或按 Ctrl+Enter」：還有下一步、游標不在那一格、還沒用過 Ctrl+Enter 時才出現
+function refreshNextKey(v = lastCheck){
+ const id = v && v.errs.length ? nextFieldId(v) : '', t = id && $(id), a = document.activeElement;
+ const atNext = !!(t && a && (t === a || t.contains(a)));
+ $('nextKey').hidden = !id || atNext || !needNextKeyTip();
+}
+document.addEventListener('focusin', () => refreshNextKey());
 function markFields(v){
  document.querySelectorAll('.editor .need, .editor .next-field').forEach(x => x.classList.remove('need', 'next-field'));
  v.errs.forEach(e => {
@@ -1305,6 +1383,87 @@ function fillOptions(){
  put('dl-usage', [...(o.usage || []), ...(SCHOOL.usages || [])]);
  put('dl-project', Object.keys(o.projects || {}).reverse());
 }
+/* ---------- 常用品項管理：看、改、刪記住的品名與單位 ---------- */
+function saveOpts(o){ try { localStorage.setItem(KEY_OPTS, JSON.stringify(o)); } catch (e) {} fillOptions(); }
+function restoreOpts(raw){
+ try { if (raw == null) localStorage.removeItem(KEY_OPTS); else localStorage.setItem(KEY_OPTS, raw); } catch (e) {}
+ fillOptions(); if (!$('memoBox').hidden) renderMemo();
+}
+const optsRaw = () => { try { return localStorage.getItem(KEY_OPTS); } catch (e) { return null; } };
+const MEMO_FIELDS = [['spec', '規格'], ['unit', '單位'], ['price', '單價'], ['usage', '用途']];
+function memoNames(o){ return [...new Set([...Object.keys(o.items || {}).reverse(), ...(o.name || [])])]; }
+function renderMemo(){
+ const o = getOpts(), items = o.items || {}, all = memoNames(o);
+ const q = $('memoSearch').value.trim();
+ const names = q ? all.filter(n => [n, ...MEMO_FIELDS.map(([k]) => (items[n] || {})[k])].some(v => String(v || '').includes(q))) : all;
+ $('memoCount').textContent = all.length ? (q ? `找到 ${names.length} 個／共 ${all.length} 個品名` : `共 ${all.length} 個品名（新的在上面）`) : '';
+ $('memoList').innerHTML = !all.length ? '<p class="memo-empty">還沒有記住的品項。按「列印」或「下載 Excel」後，用過的品名會記在這裡。</p>'
+  : !names.length ? '<p class="memo-empty">沒有符合的品名。</p>'
+  : `<table class="memo"><thead><tr><th>品名</th>${MEMO_FIELDS.map(([, l]) => `<th>${l}</th>`).join('')}<th><span class="sr-only">刪除</span></th></tr></thead><tbody>` +
+   names.map(n => { const m = items[n] || {}; return `<tr data-name="${esc(n)}"><td class="memo-name">${esc(n)}</td>` +
+    MEMO_FIELDS.map(([k, l]) => `<td><input data-k="${k}"${k === 'price' ? ' class="num" inputmode="decimal"' : ''} value="${esc(m[k] || '')}" aria-label="${esc(n)} 的${l}" autocomplete="off"></td>`).join('') +
+    `<td><button type="button" class="icon-btn del" data-memo-del aria-label="刪除 ${esc(n)}" title="刪除"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></td></tr>`; }).join('') + '</tbody></table>';
+ const units = (o.unit || []).filter(u => !DEFAULT_UNITS.includes(u));
+ const subjects = (o.subject || []).filter(s => !q || s.includes(q));
+ const chips = (list, key, label) => list.map(v => `<button type="button" class="chip" data-list-del="${key}" data-val="${esc(v)}" aria-label="刪除${label} ${esc(v)}">${esc(v)} ×</button>`).join('');
+ $('memoUnits').innerHTML = units.length ? '自己打過的單位（點一下刪掉打錯的）：' + chips(units, 'unit', '單位') : '';
+ $('memoSubjects').innerHTML = subjects.length ? '用過的預算科目（點一下刪掉打錯或不用的）：' + chips(subjects, 'subject', '預算科目') : '';
+ // 學校設定的用途選項（SCHOOL.usages）一定會在選單裡，這裡只列自己打過的
+ const usages = (o.usage || []).filter(u => !(SCHOOL.usages || []).includes(u) && (!q || u.includes(q)));
+ $('memoUsages').innerHTML = usages.length ? '自己打過的用途（點一下刪掉打錯或不用的）：' + chips(usages, 'usage', '用途') : '';
+}
+function openMemo(){
+ $('memoSearch').value = ''; renderMemo(); $('memoBox').hidden = false;
+ $('memoSearch').focus();
+}
+function closeMemo(){ $('memoBox').hidden = true; $('fileMenu').querySelector('summary').focus(); }
+$('btnMemo').addEventListener('click', openMemo);
+$('memoClose').addEventListener('click', closeMemo);
+$('memoDone').addEventListener('click', closeMemo);
+$('memoSearch').addEventListener('input', renderMemo);
+$('memoBox').addEventListener('click', e => {
+ if (e.target === $('memoBox')) return closeMemo();
+ const del = e.target.closest('[data-memo-del]'), listDel = e.target.closest('[data-list-del]');
+ if (!del && !listDel && e.target.id !== 'memoClear') return;
+ const snap = optsRaw(), o = getOpts();
+ if (del){
+  const n = del.closest('tr').dataset.name;
+  if (o.items) delete o.items[n]; o.name = (o.name || []).filter(x => x !== n);
+  saveOpts(o); renderMemo(); toast(`已刪除「${n}」。`, () => restoreOpts(snap));
+ } else if (listDel){
+  const k = listDel.dataset.listDel, v = listDel.dataset.val;
+  o[k] = (o[k] || []).filter(x => x !== v);
+  saveOpts(o); renderMemo(); toast(`已刪除${({unit: '單位', usage: '用途', subject: '預算科目'})[k]}「${v}」。`, () => restoreOpts(snap));
+ } else {
+  if (!memoNames(o).length && !['unit', 'usage', 'subject'].some(k => (o[k] || []).length)) return;
+  delete o.items; delete o.name; delete o.unit; delete o.usage; delete o.subject;
+  saveOpts(o); renderMemo(); toast('已清除全部常用品項、單位、用途和預算科目。', () => restoreOpts(snap));
+ }
+ $('memoSearch').focus();
+});
+// 改了就存
+$('memoBox').addEventListener('change', e => {
+ const k = e.target.dataset.k, tr = e.target.closest('tr[data-name]'); if (!k || !tr) return;
+ const n = tr.dataset.name, o = getOpts(); let v = e.target.value.trim();
+ if (k === 'price' && v){ const p = num(v); if (p == null || Number.isNaN(p)){ toast('單價要填數字。'); e.target.value = ((o.items || {})[n] || {}).price || ''; return; } v = String(p); e.target.value = v; }
+ o.items = o.items || {};
+ o.items[n] = {spec: '', unit: '', price: '', usage: '', ...(o.items[n] || {}), [k]: v};
+ if (k === 'unit' && v) o.unit = [v, ...(o.unit || []).filter(x => x !== v)].slice(0, 60);
+ if (k === 'usage' && v) o.usage = [v, ...(o.usage || []).filter(x => x !== v)].slice(0, 60);
+ saveOpts(o); if (k === 'unit') renderMemoUnitsOnly();
+ toast(`已更新「${n}」的${MEMO_FIELDS.find(f => f[0] === k)[1]}。`);
+});
+function renderMemoUnitsOnly(){ const s = $('memoList').scrollTop, a = document.activeElement && document.activeElement.getAttribute('aria-label'); renderMemo(); $('memoList').scrollTop = s; if (a){ const el = [...$('memoBox').querySelectorAll('[aria-label]')].find(x => x.getAttribute('aria-label') === a); if (el) el.focus(); } }
+// Esc 關閉；Tab 只在面板裡轉
+$('memoBox').addEventListener('keydown', e => {
+ if (e.key === 'Escape'){ e.stopPropagation(); closeMemo(); return; }
+ if (e.key === 'Enter' && e.target.dataset.k){ e.preventDefault(); e.target.blur(); e.target.focus(); return; }
+ if (e.key !== 'Tab') return;
+ const f = [...$('memoBox').querySelectorAll('button,input')].filter(x => x.offsetParent !== null);
+ if (!f.length) return;
+ if (e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+ else if (!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+});
 /* ---------- 底部提示：訊息出現在眼前；刪除、取代都能「復原」，不必先回答確認視窗 ---------- */
 let toastTimer, toastUndoSnap = null, toastMs = 0;
 const snapshot = () => JSON.stringify({active: book.active, sheets: book.sheets});
@@ -1318,6 +1477,8 @@ const status = msg => toast(msg);
 $('toastClose').addEventListener('click', hideToast);
 $('toastUndo').addEventListener('click', () => {
  if (!toastUndoSnap) return;
+ // 復原也可以是一個函式（例如常用品項的刪除）
+ if (typeof toastUndoSnap === 'function'){ const undo = toastUndoSnap; hideToast(); undo(); toast('已復原。'); return; }
  setBook(toBook(JSON.parse(toastUndoSnap))); $('candWrap').hidden = true;
  fillFields(); update(); toast('已復原。');
 });
@@ -1425,20 +1586,34 @@ const focusItemField = (f, i) => { const t = $(f + i); if (t){ t.focus(); if (t.
 $('items').addEventListener('input', e => {
  const f = e.target.dataset.f; if (!f) return;
  const i = +e.target.closest('.item').dataset.i;
- state.items[i][f] = e.target.value; update();
+ state.items[i][f] = e.target.value; manualTaxEdit(i, f); update();
 });
 // 打過的品名：空白欄位帶入上次資料
 $('items').addEventListener('change', e => {
  if (e.target.dataset.f !== 'name') return;
  const i = +e.target.closest('.item').dataset.i, it = state.items[i];
- if (negateDiscount(i)){ update(); status('折扣用負數計算，單價、金額已改成負數。'); return; }
- const memo = (getOpts().items || {})[e.target.value.trim()]; if (!memo) return;
+ if (specialDefaults(i)) return;
+ const name = e.target.value.trim(), memo = (getOpts().items || {})[name] || {};
  const filledIn = [];
  for (const [k, label] of [['spec','規格'],['unit','單位'],['price','單價'],['usage','用途']]){
   if (memo[k] && (!it[k].trim() || (k === 'usage' && it.usage === (state.items[i - 1] || {}).usage))){ it[k] = memo[k]; $(k + i).value = memo[k]; filledIn.push(label); }
  }
- if (filledIn.length){ update(); status(`已帶入「${e.target.value.trim()}」上次的${filledIn.join('、')}，請確認。`); }
+ const guess = !it.unit.trim() ? guessUnit(name) : '';
+ if (guess){ it.unit = guess; $('unit' + i).value = guess; }
+ if (!filledIn.length && !guess) return;
+ update();
+ status([filledIn.length ? `已帶入「${name}」上次的${filledIn.join('、')}` : '', guess ? `已依品名推斷單位「${guess}」` : ''].filter(Boolean).join('；') + '，請照發票確認。');
 });
+// 依品名推斷單位：先看品名裡有沒有寫單位，例「影印紙（箱）」「原子筆 12支/盒」；再查 SCHOOL.unitRules
+function guessUnit(name){
+ name = String(name || '').trim(); if (!name) return '';
+ const m = name.match(/[（(]\s*([^（）()]{1,3}?)\s*[）)]\s*$/) || name.match(/[\/／]\s*([^\/／\s\d]{1,3})\s*$/);
+ if (m && UNIT_LIST.includes(m[1])) return m[1];
+ for (const [words, unit] of SCHOOL.unitRules || []){
+  if (String(words).split(/[、,，]/).map(w => w.trim()).filter(Boolean).some(w => name.includes(w))) return unit;
+ }
+ return '';
+}
 // 提示只在用得到的那一格出現
 const FIELD_TIPS = {
  name: '可從下拉選單選用過的品名（會帶入上次的單位、單價）；也可以從 Excel 複製多列直接貼在這裡。發票有折扣或另列營業稅，品項打完後按下方「＋ 折扣」「＋ 營業稅」。',
@@ -1476,19 +1651,54 @@ function negateDiscount(i){
  for (const f of ['price', 'amount']){ const v = num(it[f]); if (v != null && !Number.isNaN(v) && v > 0){ it[f] = String(-v); if ($(f + i)) $(f + i).value = it[f]; changed = true; } }
  return changed;
 }
+const TAX_RE = /營業稅|稅額/;
+// 營業稅預設：營業稅以外品項（已扣折扣）合計的 5%
+function taxDefault(skip){
+ const sub = calc().rows.filter((r, j) => j !== skip && r.filled && !TAX_RE.test(r.it.name)).reduce((s, r) => s + (r.amount || 0), 0);
+ return sub > 0 ? Math.round(sub * 0.05) : null;
+}
+// 手打品名「折扣」「營業稅」時：單位預設「式」、數量預設 1；折扣改負數，營業稅帶入 5%
+function specialDefaults(i){
+ const it = state.items[i], name = it.name.trim(), disc = DISC_RE.test(name), tax = TAX_RE.test(name);
+ if (!disc && !tax) return false;
+ const set = (f, v) => { it[f] = v; if ($(f + i)) $(f + i).value = v; };
+ if (!it.unit.trim()) set('unit', '式');
+ if (!it.qty.trim()) set('qty', '1');
+ if (disc){ negateDiscount(i); update(); status('折扣：打的數字會當負額扣除（打 100 就是 -100）。'); return true; }
+ if (!it.price.trim() && !it.amount.trim()) it.autoTax = '1';
+ update(); status(taxStatus(it));
+ return true;
+}
+const taxStatus = it => it.autoTax === '1'
+ ? (it.price ? `營業稅自動算品項合計的 5%（${fmt(+it.price)} 元），改品項會跟著重算；發票稅額不同時直接改掉即可。` : '營業稅會自動算品項合計的 5%，先把品項填好。')
+ : '請照發票上的稅額填。';
+// 自動 5% 的營業稅列：每次更新都照目前品項重算
+function syncAutoTax(){
+ state.items.forEach((it, i) => {
+  if (it.autoTax !== '1') return;
+  if (!TAX_RE.test(it.name)){ it.autoTax = ''; return; }
+  const t = taxDefault(i), v = t != null ? String(t) : '';
+  if (it.price !== v){ it.price = v; const el = $('price' + i); if (el && el.value !== v) el.value = v; }
+ });
+}
+// 自己改了營業稅的單價、金額、數量：照你打的，不再自動重算
+function manualTaxEdit(i, f){
+ const it = state.items[i];
+ if (it && it.autoTax === '1' && ['price', 'amount', 'qty'].includes(f)) it.autoTax = '';
+}
 // 快速加「折扣」「營業稅」列：照發票的樣子，品項打完再列一項
 function addSpecialRow(kind){
  if (state.items.length >= MAX_ITEMS) return;
- const c = calc(), sub = c.used.filter(r => !/營業稅|稅額/.test(r.it.name)).reduce((s, r) => s + (r.amount || 0), 0);
  let i = state.items.length - 1;
  if (state.items[i] && itemCalc(state.items[i]).filled) { addItem(); i = state.items.length - 1; }
  const it = state.items[i];
  it.qty = '1'; it.usage = (state.items[i - 1] || {}).usage || it.usage;
- if (kind === 'disc'){ it.name = '折扣'; it.unit = '式'; it.price = ''; }
- else { it.name = '營業稅'; it.unit = '式'; it.price = sub > 0 ? String(Math.round(sub * 0.05)) : ''; }
+ it.amount = '';
+ if (kind === 'disc'){ it.name = '折扣'; it.unit = '式'; it.price = ''; it.autoTax = ''; }
+ else { it.name = '營業稅'; it.unit = '式'; it.price = ''; it.autoTax = '1'; }
  renderItems(); update();
  const el = $('price' + i); el.focus(); el.select();
- status(kind === 'disc' ? '打折扣金額就好（打 100 會自動變成 -100）。' : (sub > 0 ? `已先填品項合計的 5%（${fmt(Math.round(sub * 0.05))} 元），請照發票上的稅額確認。` : '請照發票上的稅額填。'));
+ status(kind === 'disc' ? '打折扣金額就好（打 100 會自動變成 -100）。' : taxStatus(it));
 }
 // Enter 跳下一格、Shift+Enter 回上一格（跳過規格；填了單價跳過金額）；最後一項最後一格按 Enter 新增品項
 document.querySelector('.editor').addEventListener('keydown', e => {
@@ -1546,7 +1756,7 @@ $('items').addEventListener('keydown', e => {
  if (!ctrl || e.altKey) return;
  if (k === 'd' || k === 'D' || k === "'" || k === '"'){
   e.preventDefault(); if (i === 0) return;
-  const v = String(state.items[i - 1][f] || ''); el.value = v; state.items[i][f] = v; el.setSelectionRange(v.length, v.length); update(); if (f === 'name') el.dispatchEvent(new Event('change', {bubbles: true}));
+  const v = String(state.items[i - 1][f] || ''); el.value = v; state.items[i][f] = v; manualTaxEdit(i, f); el.setSelectionRange(v.length, v.length); update(); if (f === 'name') el.dispatchEvent(new Event('change', {bubbles: true}));
  } else if (k === '+' || (k === '=' && e.shiftKey)){ e.preventDefault(); insertItem(i); }
  else if (k === '-' || k === '_'){ e.preventDefault(); deleteItem(i); }
 });
@@ -1647,7 +1857,11 @@ document.addEventListener('keydown', e => {
  const k = e.key.toLowerCase();
  if (k === 'p'){ e.preventDefault(); $('btnPrint').click(); }
  else if (k === 's'){ e.preventDefault(); $('btnSave').click(); }
- else if (k === 'enter'){ e.preventDefault(); goNext(); }
+ else if (k === 'enter'){
+  e.preventDefault();
+  if (!usedNextKey){ usedNextKey = true; try { localStorage.setItem(KEY_NEXTKEY, '1'); } catch (er) {} }
+  goNext(); refreshNextKey();
+ }
 });
 
 $('checks').addEventListener('click', e => {
@@ -2613,7 +2827,7 @@ function buildXlsx(list){
  // 回來時直接停在上次沒做完的那一格
  const v = lastCheck, desktop = window.matchMedia('(min-width:1101px)').matches;
  if (resumed){
-  const where = v.errs.length ? `下一步：${v.errs[0][3] || v.errs[0][0]}` : '這張已經填好，可以列印了';
+  const where = v.errs.length ? `下一步：${v.errs[0][3] || v.errs[0][0]}${needNextKeyTip() && !desktop ? '（按 Ctrl+Enter 前往）' : ''}` : '這張已經填好，可以列印了';
   toast(`已還原上次的內容${book.sheets.length > 1 ? `（${book.sheets.length} 張）` : ''}。${where}`);
   if (desktop && v.errs.length) focusField(nextFieldId(v));
  } else if (desktop){ const first = state.items.findIndex(it => !it.name.trim()); if (first >= 0) $('name' + first).focus({preventScroll: true}); }
