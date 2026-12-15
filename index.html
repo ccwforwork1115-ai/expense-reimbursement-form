@@ -25,15 +25,15 @@ const SCHOOL = {
  // 依品名推斷單位：第一次打的品名、單位空著時，品名含這些字就先填這個單位（用過的品名以上次的單位優先）
  // 由上往下比對，先對到的算數，所以「筆記本」「筆電」要排在「筆」前面；關鍵字用「、」隔開，可自行增減
  unitRules: [
-  ['運費、工資、維修、修繕、安裝、施工、印刷、服務、設計、租金、手續費、清潔費', '式'],
+  ['運費、工資、維修、修繕、安裝、施工、印刷、服務、設計、租金、手續費、清潔費、更換、維護、保養、檢修', '式'],
   ['筆記本、手冊、簿、書、冊', '本'],
-  ['筆電、電腦、印表機、投影機、電視、冰箱、冷氣、飲水機、除濕機、洗衣機、電風扇、風扇', '台'],
+  ['筆電、電腦、桌機、主機、印表機、投影機、電視、冰箱、冷氣、飲水機、除濕機、洗衣機、電風扇、風扇', '台'],
   ['墨水匣、碳粉匣、滑鼠、鍵盤、隨身碟、硬碟、延長線、插座、紙箱、資料夾、收納箱、垃圾桶、水桶、杯、便當、餐盒', '個'],
   ['膠帶、保鮮膜、鋁箔紙', '捲'],
   ['電池', '顆'],
   ['手套、襪', '雙'],
   ['剪刀、美工刀、掃把、拖把、雨傘', '把'],
-  ['水管、電線、毛巾、布', '條'],
+  ['水管、電線、HDMI、傳輸線、網路線、充電線、訊號線、毛巾、布', '條'],
   ['筆、尺', '支'],
   ['桌、椅', '張'],
   ['紙、垃圾袋、夾鏈袋', '包'],
@@ -143,6 +143,7 @@ main{max-width:1480px;margin:0 auto;padding:0 40px 48px;display:grid;grid-templa
 .section-num{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:5px 9px;border-radius:6px}
 .section-head h2{font-size:18px;line-height:1.4;margin:0 0 4px}
 .section-head p{font-size:13px;color:var(--muted);margin:0}
+.section-head p.sec-tip{margin-top:4px;color:var(--ink,#1f2937)}
 label,.label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
 .required{color:var(--danger);margin-left:3px}
 .tag{padding:1px 7px;border:1px solid var(--line);border-radius:5px;font-size:11px;font-weight:500;color:var(--muted);margin-left:6px;white-space:nowrap}
@@ -300,6 +301,7 @@ table.budget tr.over td:last-child{color:var(--danger);font-weight:700}
 .set-after{padding:0 0 10px 1.4em}
 .set-print-hint{margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.8;color:var(--ink);background:var(--accent-soft);flex-shrink:0}
 .set-print-hint strong{color:var(--info)}
+.set-print-hint p{margin:0}.set-print-hint ol{margin:0;padding-left:1.5em}
 .cand-sum{font-size:13px;margin:10px 0 0;padding:7px 10px;border-radius:6px;background:var(--bg)}
 .cand-sum.ok{background:var(--success-bg);color:var(--success)}
 .cand-sum.bad{background:var(--warn-bg);color:var(--warn)}
@@ -389,7 +391,8 @@ kbd{font-family:inherit;font-size:11px;border:1px solid #b9c3cf;border-bottom-wi
 #sec-fund .seg:first-of-type{margin-top:4px}
 .checks li svg{width:16px;height:16px;margin-top:3px}
 .export{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;justify-content:flex-end}
-.print-hint{font-size:12px;color:var(--muted);margin:10px 0 0;text-align:right}
+.print-hint{font-size:12px;line-height:1.7;color:var(--muted);margin:10px 0 0 auto;width:fit-content;max-width:100%}
+.print-hint p{margin:0}.print-hint ul{margin:0;padding-left:1.3em}
 .again{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line, #e2e8f0)}
 .again-label{font-size:13px;color:var(--muted);margin-right:auto}
 
@@ -643,7 +646,7 @@ table.sp tfoot td{border-top:2px solid #000}
  <div class="editor screen-only">
 
   <section class="card" id="sec-items" aria-labelledby="h-items">
-   <div class="section-head"><span class="section-num">01</span><div><h2 id="h-items">買了什麼</h2><p>照發票或收據上的品項，一項一項填；金額會自動算。</p></div><span class="sec-state" id="secState1"></span></div>
+   <div class="section-head"><span class="section-num">01</span><div><h2 id="h-items">買了什麼</h2><p>照發票或收據上的品項，一項一項填；金額會自動算。</p><p class="sec-tip">小提醒：<strong>不同廠商的發票可以分開做成不同張</strong>，方便出納組作業。</p></div><span class="sec-state" id="secState1"></span></div>
 
    <div class="import" id="importBox">
     <div id="dropZone" class="dropzone" role="button" tabindex="0" aria-describedby="dropHint">
@@ -777,7 +780,7 @@ table.sp tfoot td{border-top:2px solid #000}
     <span id="autoState" class="auto-state"><span class="dot"></span><span id="autoText">自動產生</span><button id="btnAuto" class="btn quiet small" type="button" hidden>改回自動產生</button></span>
    </div>
    <textarea id="purpose" rows="3" aria-describedby="purposeHint"></textarea>
-   <p id="purposeHint" class="hint">會照品項自動寫好，通常不用改。印在用紙單右上方，建議不超過 3 行。</p>
+   <p id="purposeHint" class="hint">會照品項的用途自動寫好，通常不用改。印在用紙單右上方，建議不超過 3 行。</p>
    <details class="more" id="officeBox">
     <summary>總務、會計填的欄位<small>老師不用填</small></summary>
    <div id="subjectWrap">
@@ -797,7 +800,11 @@ table.sp tfoot td{border-top:2px solid #000}
     <button id="btnPrintAll" class="btn secondary" type="button" hidden>列印全部</button>
     <button id="btnPrint" class="btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7V14Zm10-3h1"/></svg>列印／另存 PDF</button>
    </div>
-   <p class="print-hint" id="printHint">列印時請選 A4 直式、縮放 100%（預設）、<strong>單面列印</strong>：印表機預設雙面的話，請在列印視窗（或「更多設定」裡）把「雙面列印」取消。Excel 為原用紙單格式，可再修改後列印。</p>
+   <div class="print-hint" id="printHint"><p>列印時請確認：</p><ul>
+    <li>A4 直式，縮放 100%（預設）</li>
+    <li><strong>單面列印</strong>：印表機預設雙面時，到「更多設定」取消</li>
+    <li>Excel 是原用紙單格式，可修改後再印</li>
+   </ul></div>
    <div class="after" aria-labelledby="afterTitle">
     <p class="after-title" id="afterTitle">印好之後要做的事</p>
     <ol id="afterList" class="after-list"></ol>
@@ -889,7 +896,12 @@ table.sp tfoot td{border-top:2px solid #000}
    <summary>印好之後要做的事（送出前檢核）</summary>
    <ol id="setAfterList" class="after-list set-after"></ol>
   </details>
-  <p class="set-print-hint" id="setPrintHint">列印前請在列印視窗確認：① 紙張 <strong>A4、直向</strong>；② <strong>單面列印</strong>（印表機預設雙面的話，到「更多設定」把雙面取消）；③ <strong>不要勾「頁首及頁尾」</strong>（勾了紙上會多出日期、網址和頁碼）；④ 縮放選「預設」（100%）、邊界選「預設」。印出來後請承辦人、單位主管、主計、校長核章。</p>
+  <div class="set-print-hint" id="setPrintHint"><p><strong>列印前在列印視窗確認：</strong></p><ol>
+   <li>紙張 <strong>A4、直向</strong></li>
+   <li><strong>單面列印</strong>：預設雙面時，到「更多設定」取消</li>
+   <li><strong>不要勾「頁首及頁尾」</strong>：勾了會多印日期、網址、頁碼</li>
+   <li>縮放、邊界都選「預設」</li>
+  </ol><p>印好後請承辦人、單位主管、主計、校長核章。</p></div>
   <div class="memo-foot">
    <button id="setAdd" class="btn secondary small" type="button">＋ 加一項</button>
    <span style="display:flex;gap:8px;flex-wrap:wrap"><button id="setPrint" class="btn small" type="button" title="Ctrl+P" aria-describedby="setPrintHint"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7v-7Z"/></svg>列印</button><button id="setExcel" class="btn secondary small" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>下載 Excel</button><button id="setDone" class="btn secondary small" type="button">完成</button></span>
@@ -1019,7 +1031,11 @@ function calc(){
 }
 function nameSummary(c){
  const names = c.used.map(r => r.it.name.trim()).filter(Boolean);
- return !names.length ? '' : names.length <= 2 ? names.join('、') : `${names[0]}等${names.length}項`;
+ if (!names.length) return '';
+ if (names.length <= 2) return names.join('、');
+ // 「印表機維修／集墨棉及墨囊頭更換等4項」太長：取「／」或「(」前面，寫成「印表機維修等4項」
+ const first = names[0].length > 8 ? names[0].split(/[／/（(]/)[0].trim() || names[0] : names[0];
+ return `${first}等${names.length}項`;
 }
 function autoPurpose(c){
  const lines = [];
@@ -1032,7 +1048,7 @@ function autoPurpose(c){
   else { if (proj) lines.push(proj); keys.forEach(k => lines.push(`${k} ${fmt(round(groups.get(k)))}元`)); }
  } else {
   const usages = [...new Set(c.used.map(r => r.it.usage.trim()).filter(Boolean))];
-  const ns = nameSummary(c); if (ns) lines.push(ns);
+  // 學校經費：用途說明只寫各品項的用途（不寫品名摘要），所以每個品項的用途必填
   if (usages.length) lines.push(usages.join('、'));
  }
  // 用紙單下方已印「本項經費由○○○先代墊支付」，用途說明預設不再重寫代墊人（見 SCHOOL.advancerInPurpose）
@@ -1055,6 +1071,15 @@ const payDigits = c => {
 };
 const purposeText = c => { const p = state.purposeAuto ? autoPurpose(c) : state.purpose; return c.claim != null && !p.includes('僅請領') && !p.includes('僅報支') ? [p.trim(), claimNote(c)].filter(Boolean).join('\n') : p; };
 const subjectText = () => state.split === true ? '詳支出科目分攤表' : state.subject.trim();
+// 預算科目一行放不下時，在空格處換行（例「L20034 特教捐款」「電腦設備維護及管理」），不要從詞中間斷開
+function subjectWrapped(wMm, pt){
+ const t = subjectText(); if (!t || t.includes('\n') || !/ /.test(t)) return t;
+ const cap = wMm / (pt * 0.3528); if (textWidth(t) <= cap) return t;
+ const lines = []; let cur = '';
+ for (const w of t.split(/ +/)){ const cand = cur ? cur + ' ' + w : w; if (cur && textWidth(cand) > cap){ lines.push(cur); cur = w; } else cur = cand; }
+ if (cur) lines.push(cur);
+ return lines.join('\n');
+}
 function fundLine(){
  const name = state.payMode === 'advance' ? state.advancer.trim() : '';
  const slot = 7, pad = Math.max(0, slot - [...name].length), left = Math.floor(pad / 2);
@@ -1080,6 +1105,7 @@ function validate(c){
    if (r.mismatch) warns.push([`${n}：金額 ${fmt(r.a)} 與數量×單價 ${fmt(r.auto)} 不同，請以憑證金額確認`, 'amount' + i]);
    if (r.amount != null && !Number.isInteger(r.amount)) warns.push([`${n}：金額有小數，合計將四捨五入到元`, 'amount' + i]);
    if (r.amount != null && r.amount < 0 && !DISC_RE.test(r.it.name)) warns.push([`${n}：金額是負數；如果是折扣，品名請寫「折扣」`, 'name' + i]);
+   if (state.fundType !== 'project' && !r.it.usage.trim() && !DISC_RE.test(r.it.name) && !TAX_RE.test(r.it.name)) errs.push([`${n}：請填用途（用紙單的用途說明照這裡寫）`, `it${i}`, 'usage' + i, `填品項 ${i + 1} 的用途`]);
    if (/一批|1批|乙批/.test(r.it.name)) warns.push([`${n}：品名只寫「一批」，請改寫實際品名，或附送貨單等佐證資料`, 'name' + i]);
   }
  });
@@ -1183,7 +1209,7 @@ function paperHTML(c){
  h += tr(H(2), lab(0, 3, H(2, 2), '憑證\n編號', 'lb', 2) + lab(3, 7, H(2, 2), '預 算 科 目', 'lb', 2) + lab(10, 10, H(2), '金　　　　額') + lab(20, 9, H(2, 2), '用　途　說　明\n（具　體　說　明）', 'lb', 2));
  h += tr(H(3), lab(10, 2, H(3), '千\n萬', 'sm') + lab(12, 1, H(3), '百\n萬', 'sm') + lab(13, 2, H(3), '十\n萬', 'sm') + ['萬','千','百','十','元'].map((t, k) => lab(15 + k, 1, H(3), t)).join(''));
  const dg = (col, cs, p) => td(col, cs, H(4, 2), digits[p], {cls: 'digit', rs: 2});
- h += tr(H(4), td(0, 3, H(4, 2), state.voucher, {rs: 2, base: 11}) + td(3, 7, H(4, 2), subjectText(), {rs: 2, base: 11})
+ h += tr(H(4), td(0, 3, H(4, 2), state.voucher, {rs: 2, base: 11}) + td(3, 7, H(4, 2), subjectWrapped(colMm(3, 7) - 2, 11), {rs: 2, base: 11})
   + dg(10, 2, 7) + dg(12, 1, 6) + dg(13, 2, 5) + dg(15, 1, 4) + dg(16, 1, 3) + dg(17, 1, 2) + dg(18, 1, 1) + dg(19, 1, 0)
   + td(20, 9, H(4, 2), purpose, {cls: 'purpose', rs: 2, base: 13}));
  h += tr(H(5), '');
@@ -1280,7 +1306,7 @@ function update(save = true){
   ...v.infos.map(e => li('info', e, ICON.info))
  ].join('');
  // 印好之後要做的事：依這張的情況列出（內容依本校「憑證送核常見錯誤」整理）
- const after = ['沿著用紙單上的「憑證黏貼線」貼上發票或收據。小提醒：<strong>不同廠商可以分開貼</strong>，方便出納組作業。'];
+ const after = ['沿著用紙單上的「憑證黏貼線」貼上發票或收據。'];
  if (state.payMode === 'advance') after.push(`付錢的人${state.advancer.trim() ? `（${esc(state.advancer.trim())}）` : ''}在用紙單最下方用<strong>原子筆</strong>親筆簽名或蓋私章，不要用鉛筆。`);
  if (state.split === true) after.push('另做「支出科目分攤表」，幾個經費分攤就做幾份。');
  after.push(`驗收欄請別人簽章${SCHOOL.notInspector ? `：通常<strong>不能是${esc(SCHOOL.notInspector)}</strong>` : ''}。`);
@@ -1826,7 +1852,7 @@ function renderItems(){
    <div><label for="qty${i}">數量</label><input id="qty${i}" class="num" data-f="qty" inputmode="decimal" autocomplete="off" placeholder="1" value="${esc(it.qty)}"></div>
    <div><label for="price${i}">單價</label><input id="price${i}" class="num" data-f="price" inputmode="decimal" autocomplete="off" value="${esc(it.price)}"></div>
    <div><label for="amount${i}">金額</label><input id="amount${i}" class="num" data-f="amount" inputmode="decimal" autocomplete="off" value="${esc(it.amount)}"></div>
-   <div class="w2"><label for="usage${i}">用途</label>${combo(`<input id="usage${i}" data-f="usage" data-dl="dl-usage" ${COMBO_ATTR} value="${esc(it.usage)}" placeholder="例：教學用">`)}</div>
+   <div class="w2"><label for="usage${i}">用途${state.fundType !== 'project' ? '<span class="required">*</span>' : ''}</label>${combo(`<input id="usage${i}" data-f="usage" data-dl="dl-usage" ${COMBO_ATTR} value="${esc(it.usage)}" placeholder="例：教學用">`)}</div>
    ${showCode ? `<div class="w6"><label for="code${i}">核定項目</label><select id="code${i}" data-f="code"><option value="">（請選擇）</option>${codes.map(cd => `<option${cd === it.code ? ' selected' : ''}>${esc(cd)}</option>`).join('')}${it.code && !codes.includes(it.code) ? `<option selected>${esc(it.code)}</option>` : ''}</select></div>` : ''}
   </div>
   <p class="item-warn" id="warn${i}" role="status"></p>
@@ -1859,6 +1885,25 @@ $('items').addEventListener('input', e => {
  const f = e.target.dataset.f; if (!f) return;
  const i = +e.target.closest('.item').dataset.i;
  state.items[i][f] = e.target.value; manualTaxEdit(i, f); update();
+});
+// 改了某項的用途：後面用途空白、或還是這項原本用途（新增時沿用來的）的品項一起改
+let usageBefore = null;
+$('items').addEventListener('focusin', e => { if (e.target.dataset.f === 'usage') usageBefore = {i: +e.target.closest('.item').dataset.i, v: state.items[+e.target.closest('.item').dataset.i].usage.trim(), snap: snapshot()}; });
+$('items').addEventListener('change', e => {
+ if (e.target.dataset.f !== 'usage') return;
+ const i = +e.target.closest('.item').dataset.i, v = state.items[i].usage.trim(); if (!v) return;
+ const old = usageBefore && usageBefore.i === i ? usageBefore.v : null, snap = usageBefore && usageBefore.i === i ? usageBefore.snap : null;
+ if (old === v) return;
+ const done = [];
+ for (let k = i + 1; k < state.items.length; k++){
+  const it = state.items[k], u = it.usage.trim();
+  if (DISC_RE.test(it.name) || TAX_RE.test(it.name)) continue;
+  if (!u || (old && u === old)){ it.usage = v; if ($('usage' + k)) $('usage' + k).value = v; done.push(k + 1); }
+ }
+ if (usageBefore) usageBefore.v = v;
+ if (!done.length) return;
+ update();
+ toast(`品項 ${done.length > 1 ? done[0] + '～' + done[done.length - 1] : done[0]} 的用途也一起改成「${v}」。`, snap);
 });
 // 打過的品名：空白欄位帶入上次資料
 $('items').addEventListener('change', e => {
@@ -2090,6 +2135,7 @@ function pasteRows(text, i0, f0){
   });
   msg = `已貼上 ${n} 項`;
  }
+ for (let k = Math.max(1, i0); k < Math.min(state.items.length, i0 + n); k++){ const it = state.items[k]; if (!it.usage.trim() && !DISC_RE.test(it.name) && !TAX_RE.test(it.name)) it.usage = state.items[k - 1].usage; } // 沒有用途的沿用上一項
  renderItems(); update();
  toast(`${msg}${cut ? `；超過 ${MAX_ITEMS} 項的 ${cut} 列沒貼上，請另開一張` : ''}。請核對。`, snap);
  focusItemField(f0, i0);
@@ -2381,7 +2427,8 @@ function impMsg(text, isErr = false){ $('impMsg').textContent = text; $('impMsg'
 const UNIT_LIST = [...new Set([...DEFAULT_UNITS, '片','顆','只','雙','對','捲','袋','桶','臺','座','冊','部','入','捆','公升','米','尺','才'])];
 const UNIT_RE = new RegExp('^(' + UNIT_LIST.join('|') + ')$');
 const SKIP_RE = /合計|總計|小計|總額|總金額|應付|實收|實付|找零|現金|信用卡|刷卡|稅額|營業稅|統一編號|統編|隨機碼|電話|地址|日期|時間|買受人|買方|賣方|營業人|收銀|發票號碼|載具|備註|頁次|印花|負責人|TEL|FAX|銷售額|折扣|點數|會員|訂單編號|^第\s*\d+\s*頁/i;
-const TOTAL_RE = /(合計|總計|總金額|總額|應付金額|總價)\D{0,8}?(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/;
+const TOTAL_RE = /(合計|總計|總金額|總額|應付金額|總價|^計(?=\s))\D{0,8}?(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/;
+const totalMatch = line => /[億仟佰拾]/.test(line) ? null : line.match(TOTAL_RE); // 國字大寫那行（億仟佰拾）不當總計
 const CJK = '\\u3400-\\u9fff\\uf900-\\ufaff';
 const RE_CJK_END = new RegExp(`[${CJK}]$`), RE_CJK_START = new RegExp(`^[${CJK}]`), RE_HAS_WORD = new RegExp(`[${CJK}A-Za-z]`);
 const RE_GLUED = new RegExp(`^(.*[${CJK}])(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?$`);
@@ -2390,7 +2437,7 @@ const compactCJK = s => s.replace(new RegExp(`([${CJK}（）、])\\s+(?=[${CJK}�
 function tailNums(toks, strict){
  const nums = []; let unit = '';
  while (toks.length){
-  let t = toks[toks.length - 1].replace(/^[x×*@＠(\[{]/i, '').replace(/[\]})]$/, '').replace(/元$/, '');
+  let t = toks[toks.length - 1].replace(/^[x×*@＠(\[{]/i, '').replace(/[\]})]$/, '').replace(/元$/, '').replace(/(?<=\d)[-－—~]+$/, ''); // 手寫金額常寫成「2890-」
   if (strict) t = t.replace(/^(\d{1,3})\.(\d{3})$/, '$1,$2'); // 辨識時逗號常被認成小數點
   let m = t.match(/^(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?([^\d.,]{1,2})?$/);
   if (m && (!m[3] || UNIT_RE.test(m[3]))){ nums.unshift(+(m[1].replace(/,/g, '') + (m[2] || ''))); if (m[3]) unit = m[3]; toks.pop(); continue; }
@@ -2402,7 +2449,9 @@ function tailNums(toks, strict){
  return {toks, nums, unit};
 }
 function parseLine(raw, strict = false){
- const s = toHalf(raw).replace(/NT\s*\$?|[＄$|｜「」]/gi, ' ').replace(/[“”"']/g, '').replace(/\s+/g, ' ').trim();
+ let s = toHalf(raw).replace(/NT\s*\$?|[＄$|｜「」]/gi, ' ').replace(/[“”"']/g, '').replace(/\s+/g, ' ').trim();
+ // 拍照辨識：發票章（統一發票專用章、統一編號…）常跟品項排在同一行，章的字切掉再看
+ if (strict) s = s.replace(/\s(?:統一發票專用章|營業人蓋用|統一編號|統編|TEL|負責人)[\s\S]*$/i, '').trim();
  if (!s || SKIP_RE.test(s)) return null;
  if (['品名','名稱','數量','單價','金額','單位'].filter(k => s.includes(k)).length >= 2) return null;
  let toks = s.split(/\s+/).filter(Boolean), nums = [], unit = '';
@@ -2410,6 +2459,11 @@ function parseLine(raw, strict = false){
  for (let skip = 0; skip <= (strict ? 2 : 0) && skip < toks.length; skip++){
   const r = tailNums(toks.slice(0, toks.length - skip), strict);
   if (r.nums.length >= (strict ? 2 : 1) || !strict){ toks = r.toks; nums = r.nums; unit = r.unit; break; }
+ }
+ // 行尾夾到發票章上的統一編號（8 位數）：拿掉後前面的數字對得起來才拿掉
+ if (strict && nums.length >= 3 && /^\d{8}$/.test(String(nums[nums.length - 1]))){
+  const r = nums.slice(0, -1), [x, y, z] = r.slice(-3);
+  if (r.length === 2 ? r[1] >= r[0] : (Math.abs(x * y - z) <= 1 || y === z)) nums = r;
  }
  if (!nums.length || (strict && nums.length < 2)) return null;
  let name = toks.reduce((acc, t) => acc + (acc && !(RE_CJK_END.test(acc) && RE_CJK_START.test(t)) ? ' ' : '') + t, '');
@@ -2424,7 +2478,8 @@ function parseLine(raw, strict = false){
   a = z;
  } else if (nums.length === 2){
   const [x, y] = nums;
-  if (Number.isInteger(x) && x > 0 && x < 1000 && y >= x){ q = x; a = y; } else a = y;
+  if (x === y && x >= 10){ q = 1; p = x; a = y; } // 單價＝金額：數量 1（手寫發票的數量常認不出來）
+  else if (Number.isInteger(x) && x > 0 && x < 1000 && y >= x){ q = x; a = y; } else a = y;
  } else a = nums[0];
  if (!(a > 0)) return null;
  let fixed = false;
@@ -2436,7 +2491,7 @@ function parseLines(lines, strict = false){
  const items = []; let total = null;
  for (const line of lines){
   // 同一張明細有小計、合計、總計時取最大者
-  const m = toHalf(line).replace(/\s+/g, ' ').match(TOTAL_RE); if (m){ const v = +m[2].replace(/,/g, ''); if (total == null || v > total) total = v; }
+  const m = totalMatch(toHalf(line).replace(/\s+/g, ' ')); if (m){ const v = +m[2].replace(/,/g, ''); if (total == null || v > total) total = v; }
   const it = parseLine(line, strict); if (it) items.push(it);
  }
  return {items, total};
@@ -2461,7 +2516,7 @@ function fromRows(rows){
    items.push(it);
   }
   if (items.length){
-   if (total == null) for (const r of rows){ const m = toHalf(r.join(' ')).match(TOTAL_RE); if (m){ const v = +m[2].replace(/,/g, ''); if (total == null || v > total) total = v; } }
+   if (total == null) for (const r of rows){ const m = totalMatch(toHalf(r.join(' '))); if (m){ const v = +m[2].replace(/,/g, ''); if (total == null || v > total) total = v; } }
    return {items, total};
   }
  }
@@ -3075,7 +3130,8 @@ function buildXlsx(list){
  const purpose = purposeText(c), date = reqDate(), totalRef = 'U' + R(22);
  set('A1', ORG + '黏貼憑證用紙單');
  set('A4', state.voucher.trim());
- set('D4', subjectText());
+ const subj = subjectWrapped(xlW(3, 7) - 1.5, 12);
+ set('D4', subj);
  [['K4', 7], ['M4', 6], ['N4', 5], ['P4', 4], ['Q4', 3], ['R4', 2], ['S4', 1], ['T4', 0]].forEach(([ref, p]) => {
   const base = 10 ** p, v = c.pay >= base ? Math.floor(c.pay / base) % 10 : '';
   if (c.claim != null){ const d = payDigits(c)[p]; set(ref, /^\d$/.test(d) ? Number(d) : d); return; } // 實支：寫報支的數字，前面兩格「實」「支」，不連到品項合計
@@ -3106,7 +3162,7 @@ function buildXlsx(list){
  set(totalRef, c.total, {formula: `ROUND(SUM(U15:U${lastItemRow}),0)`});
  set('A' + R(28), fundLine());
  fitStyle('A4', state.voucher.trim(), 0, 3, rowsPt(4, 2), 12);
- fitStyle('D4', subjectText(), 3, 7, rowsPt(4, 2), 12);
+ fitStyle('D4', subj, 3, 7, rowsPt(4, 2), 12);
  fitStyle('U4', purpose, 20, 9, rowsPt(4, 2), 14);
 
  // 列印：A4 直式、縮放成一頁
