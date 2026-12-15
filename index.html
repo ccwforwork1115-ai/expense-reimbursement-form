@@ -153,7 +153,7 @@ input::placeholder,textarea::placeholder{color:#7a889b;font-size:14px}
 input:hover,textarea:hover,select:hover{border-color:var(--accent)}
 textarea{resize:vertical}
 input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true]{border-color:var(--danger);background:var(--danger-bg)}
-.hint{font-size:13px;color:var(--muted);line-height:1.7;margin:6px 0 0}
+.hint{font-size:13px;color:var(--muted);line-height:1.7;margin:6px 0 0} .hint-key{font-size:14px;color:var(--ink)}
 .field-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px}
 .field-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
 .date-control{display:flex;gap:8px;position:relative}
@@ -706,7 +706,7 @@ table.sp tfoot td{border-top:2px solid #000}
     <button class="icon-btn secondary cal-btn" type="button" data-cal="receiptDate" aria-label="開啟日曆選擇憑證日期" title="選擇日期"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4V5Zm0 5h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/></svg></button>
     <input id="receiptDatePicker" class="native-date" data-for="receiptDate" type="date" tabindex="-1" aria-hidden="true">
    </div>
-   <p id="receiptDateHint" class="hint">可打 1151210 或 115/12/10。有好幾張發票時，填最早那張。</p>
+   <p id="receiptDateHint" class="hint"><strong class="hint-key">貼好幾張發票／收據時，請填最早那張的日期。</strong><br>可打 1151210 或 115/12/10。</p>
    <p id="datePreview" class="date-preview" role="status"></p>
    <details class="more" id="dateMore">
     <summary>要改用紙單上的「請示日期」？<small>大多不用改</small></summary>
@@ -1121,7 +1121,7 @@ function validate(c){
  if (SCHOOL.tenderLimit && c.total >= SCHOOL.tenderLimit) warns.push([`採購金額達 ${fmt(SCHOOL.tenderLimit)} 元以上，應移總務處辦理招標`, 'items']);
  // 02 憑證與日期
  const rd = parseDate(state.receiptDate), q = reqDate(), today = parseDate(todayROC());
- if (!state.receiptDate.trim()) errs.push(['請填發票或收據上的日期', 'receiptDate', 'receiptDate', '填發票／收據上的日期']);
+ if (!state.receiptDate.trim()) errs.push(['請填發票或收據上的日期（有好幾張時填最早的）', 'receiptDate', 'receiptDate', '填發票日期（好幾張填最早的）']);
  else if (!rd) errs.push(['發票日期看不懂，請打 1151210 或 115/12/10', 'receiptDate', 'receiptDate', '改正發票日期']);
  else if (today && rd.key > today.key) warns.push(['發票日期在今天之後，請確認有沒有打錯', 'receiptDate']);
  if (state.dateMode === 'custom'){
